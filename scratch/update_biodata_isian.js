@@ -1,0 +1,140 @@
+const fs = require('fs');
+const filePath = 'src/lib/opensid-templates.json';
+const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+
+const idx = data.findIndex(s => s.url_surat === 'sistem-surat-biodata-penduduk');
+if (idx !== -1) {
+  data[idx].isian = [
+    {
+      kategori: 'individu',
+      tipe: 'text',
+      kode: '[form_alamat_sebelumnya]',
+      nama: 'Alamat Sebelumnya',
+      label: 'Alamat Sebelumnya (Jika Pernah Pindah / Domisili Luar)',
+      deskripsi: 'Isi alamat sebelumnya jika ada, atau beri tanda strip (-) jika sejak lahir di desa',
+      kolom: 12,
+      required: '0',
+    },
+    {
+      kategori: 'individu',
+      tipe: 'text',
+      kode: '[form_dokumen_pasport]',
+      nama: 'Nomor Dokumen Paspor',
+      label: 'Nomor Paspor (Jika Memiliki)',
+      deskripsi: 'Kosongkan atau beri tanda strip (-) jika tidak memiliki paspor',
+      kolom: 6,
+      required: '0',
+    },
+    {
+      kategori: 'individu',
+      tipe: 'date',
+      kode: '[form_tanggal_akhir_paspor]',
+      nama: 'Tanggal Berakhir Paspor',
+      label: 'Tanggal Berakhir Masa Berlaku Paspor',
+      kolom: 6,
+      required: '0',
+    },
+    {
+      kategori: 'individu',
+      tipe: 'text',
+      kode: '[form_akta_lahir]',
+      nama: 'Akta Kelahiran / Surat Kelahiran',
+      label: 'Nomor / Kepemilikan Akta Kelahiran',
+      deskripsi: 'Contoh: Ada (No: 3301-LT-12052015-0012) atau strip (-)',
+      kolom: 6,
+      required: '0',
+    },
+    {
+      kategori: 'individu',
+      tipe: 'text',
+      kode: '[form_akta_perkawinan]',
+      nama: 'Akta Perkawinan / Buku Nikah',
+      label: 'Nomor Akta Perkawinan / Buku Nikah (Jika Ada)',
+      deskripsi: 'Contoh: 123/45/V/2010 atau strip (-)',
+      kolom: 6,
+      required: '0',
+    },
+    {
+      kategori: 'individu',
+      tipe: 'date',
+      kode: '[form_tanggalperkawinan]',
+      nama: 'Tanggal Akta Perkawinan / Buku Nikah',
+      label: 'Tanggal Akta Perkawinan / Pernikahan',
+      kolom: 6,
+      required: '0',
+    },
+    {
+      kategori: 'individu',
+      tipe: 'text',
+      kode: '[form_akta_perceraian]',
+      nama: 'Akta Perceraian',
+      label: 'Nomor Akta Perceraian (Jika Bercerai)',
+      deskripsi: 'Beri tanda strip (-) jika tidak ada',
+      kolom: 6,
+      required: '0',
+    },
+    {
+      kategori: 'individu',
+      tipe: 'date',
+      kode: '[form_tanggalperceraian]',
+      nama: 'Tanggal Perceraian',
+      label: 'Tanggal Akta Perceraian',
+      kolom: 6,
+      required: '0',
+    },
+    {
+      kategori: 'individu',
+      tipe: 'select',
+      kode: '[form_cacat]',
+      nama: 'Kelainan Fisik / Mental',
+      label: 'Kelainan Fisik & Mental / Penyandang Disabilitas',
+      deskripsi: 'Pilih kondisi fisik/mental penduduk',
+      pilihan: [
+        'Tidak Ada',
+        'Cacat Fisik',
+        'Cacat Netra/Buta',
+        'Cacat Rungu/Wicara',
+        'Cacat Mental/Jiwa',
+        'Cacat Fisik dan Mental',
+        'Cacat Lainnya',
+      ],
+      kolom: 6,
+      required: '0',
+    },
+    {
+      kategori: 'individu',
+      tipe: 'text',
+      kode: '[form_telepon]',
+      nama: 'Nomor Telepon / Handphone',
+      label: 'Nomor Telepon / WhatsApp Pemohon',
+      deskripsi: 'Nomor telepon aktif kepala keluarga / pemohon',
+      kolom: 6,
+      required: '0',
+    },
+    {
+      kategori: 'individu',
+      tipe: 'text',
+      kode: '[form_email]',
+      nama: 'Email Pemohon',
+      label: 'Alamat Email (Jika Ada)',
+      deskripsi: 'Alamat email aktif kepala keluarga / pemohon',
+      kolom: 6,
+      required: '0',
+    },
+    {
+      kategori: 'individu',
+      tipe: 'textarea',
+      kode: '[form_keperluan]',
+      nama: 'Keperluan / Peruntukan Surat',
+      label: 'Keperluan Pengajuan Surat Biodata Penduduk',
+      deskripsi: 'Tuliskan keperluan pengajuan surat',
+      kolom: 12,
+      required: '1',
+    },
+  ];
+  fs.writeFileSync(filePath, JSON.stringify(data, null, 2), 'utf8');
+  console.log('Successfully updated isian for sistem-surat-biodata-penduduk');
+} else {
+  console.error('sistem-surat-biodata-penduduk not found');
+}
+
