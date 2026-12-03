@@ -98,7 +98,7 @@ function ProfilDesaContent() {
     return query(collection(firestore, 'officials'), orderBy('name', 'asc'));
   }, [firestore]);
 
-  const { data: officials, isLoading: isLoadingOfficials } = useCollection<Official>(officialsQuery);
+  const { data: officials, isLoading: isLoadingOfficials } = useCollection<Official>(officialsQuery, { realtime: true });
 
   // Get news data for Dokumentasi Kegiatan (Tab 7 - Galeri)
   const newsQuery = useMemoFirebase(() => {
@@ -3169,12 +3169,13 @@ function GaleriTab({ youtubeEmbedUrl, newsData, isLoadingNews, profileData }: { 
 }
 
 function OfficialCard({ official, isSmall = false }: { official: Official, isSmall?: boolean }) {
+  const photoUrl = typeof official.imageUrl === 'string' ? official.imageUrl.trim() : '';
   return (
     <div className="group bg-white dark:bg-[#0D1722] shadow-[0_2px_12px_rgba(6,30,43,0.04)] rounded-2xl sm:rounded-[20px] border border-slate-200/80 dark:border-white/10 hover:border-[#0E7490]/60 transition-all duration-300 overflow-hidden flex flex-col justify-between w-full">
       <div className="relative aspect-[3/4] w-full bg-[#F4F8FA] dark:bg-white/[0.04] overflow-hidden">
-        {official.imageUrl ? (
+        {photoUrl ? (
           <img
-            src={official.imageUrl}
+            src={photoUrl}
             alt={official.name}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
             loading="lazy"

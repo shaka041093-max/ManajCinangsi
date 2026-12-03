@@ -2,8 +2,8 @@
 
 import React, { useState, useMemo } from 'react';
 import { PageHeader } from '@/components/page-header';
-import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
-import { collection, query, orderBy, deleteDoc, doc } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase, useUser, invalidateCollectionCache } from '@/firebase';
+import { collection, query, orderBy, deleteDoc, doc, writeBatch } from 'firebase/firestore';
 import {
   Table,
   TableBody,
@@ -37,13 +37,13 @@ export default function AdminPemerintahanPage() {
     return query(collection(firestore, 'officials'), orderBy('name', 'asc'));
   }, [firestore]);
 
-  const { data: officials, isLoading } = useCollection<Official>(officialsQuery);
+  const { data: officials, isLoading, refresh } = useCollection<Official>(officialsQuery, { realtime: true });
 
   const processedData = useMemo(() => {
     if (!officials) return { perangkat: [], bpd: [], rtrw: [], linmas: [], posyandu: [] };
 
-    const getPerangkatRank = (pos: string) => {
-      const p = pos.toLowerCase();
+    const getPerangkatRank = (pos?: string) => {
+      const p = (pos || '').toLowerCase();
       if (p.includes('staf') || p.includes('staff')) return 5;
       if (p.includes('kepala desa') || p.includes('kades')) return 1;
       if (p.includes('sekretaris') || p.includes('sekdes')) return 2;
@@ -59,47 +59,51 @@ export default function AdminPemerintahanPage() {
     const bpd = [...officials]
       .filter(o => o.category === 'bpd')
       .sort((a, b) => {
-        if (a.position.toLowerCase().includes('ketua') && !b.position.toLowerCase().includes('ketua')) return -1;
-        if (!a.position.toLowerCase().includes('ketua') && b.position.toLowerCase().includes('ketua')) return 1;
-        return a.name.localeCompare(b.name);
+        const posA = (a.position || '').toLowerCase();
+        const posB = (b.position || '').toLowerCase();
+        if (posA.includes('ketua') && !posB.includes('ketua')) return -1;
+        if (!posA.includes('ketua') && posB.includes('ketua')) return 1;
+        return (a.name || '').localeCompare(b.name || '');
       });
 
     const rtrw = [...officials]
       .filter(o => o.category === 'rtrw')
       .sort((a, b) => {
-        const rwA = a.position.match(/RW\s?(\d+)/i)?.[1] || '0';
-        const rwB = b.position.match(/RW\s?(\d+)/i)?.[1] || '0';
+        const posA = a.position || '';
+        const posB = b.position || '';
+        const rwA = posA.match(/RW\s?(\d+)/i)?.[1] || '0';
+        const rwB = posB.match(/RW\s?(\d+)/i)?.[1] || '0';
         if (rwA !== rwB) return parseInt(rwA) - parseInt(rwB);
 
-        const isRwHeadA = a.position.toLowerCase().includes('ketua rw');
-        const isRwHeadB = b.position.toLowerCase().includes('ketua rw');
+        const isRwHeadA = posA.toLowerCase().includes('ketua rw');
+        const isRwHeadB = posB.toLowerCase().includes('ketua rw');
         if (isRwHeadA && !isRwHeadB) return -1;
         if (!isRwHeadA && isRwHeadB) return 1;
 
-        const rtA = a.position.match(/RT\s?(\d+)/i)?.[1] || '0';
-        const rtB = b.position.match(/RT\s?(\d+)/i)?.[1] || '0';
+        const rtA = posA.match(/RT\s?(\d+)/i)?.[1] || '0';
+        const rtB = posB.match(/RT\s?(\d+)/i)?.[1] || '0';
         return parseInt(rtA) - parseInt(rtB);
       });
 
     const linmas = [...officials]
       .filter(o => o.category === 'linmas')
       .sort((a, b) => {
-        const getLinmasRank = (pos: string) => {
-          const p = pos.toLowerCase();
+        const getLinmasRank = (pos?: string) => {
+          const p = (pos || '').toLowerCase();
           if (p.includes('danton') || p.includes('komandan pleton') || p.includes('kepala')) return 1;
           if (p.includes('danru') || p.includes('komandan regu') || p.includes('wakil')) return 2;
           return 3;
         };
         const rankDiff = getLinmasRank(a.position) - getLinmasRank(b.position);
         if (rankDiff !== 0) return rankDiff;
-        return a.name.localeCompare(b.name);
+        return (a.name || '').localeCompare(b.name || '');
       });
 
     const posyandu = [...officials]
       .filter(o => o.category === 'posyandu')
       .sort((a, b) => {
-        const getPosyanduRank = (pos: string) => {
-          const p = pos.toLowerCase();
+        const getPosyanduRank = (pos?: string) => {
+          const p = (pos || '').toLowerCase();
           if (p.includes('ketua') || p.includes('koordinator')) return 1;
           if (p.includes('sekretaris')) return 2;
           if (p.includes('bendahara')) return 3;
@@ -107,7 +111,7 @@ export default function AdminPemerintahanPage() {
         };
         const rankDiff = getPosyanduRank(a.position) - getPosyanduRank(b.position);
         if (rankDiff !== 0) return rankDiff;
-        return a.name.localeCompare(b.name);
+        return (a.name || '').localeCompare(b.name || '');
       });
 
     return { perangkat, bpd, rtrw, linmas, posyandu };
@@ -117,9 +121,35 @@ export default function AdminPemerintahanPage() {
     if (!firestore) return;
     try {
       await deleteDoc(doc(firestore, 'officials', id));
+      invalidateCollectionCache('officials');
+      refresh();
       toast({ title: "Data Dihapus" });
     } catch (e: any) {
-      toast({ title: "Gagal Menghapus", variant: "destructive" });
+      toast({ title: "Gagal Menghapus", description: e?.message, variant: "destructive" });
+    }
+  };
+
+  const handleDeleteAllInTab = async (cat: OfficialCategory) => {
+    if (!firestore) return;
+    const targets = processedData[cat].filter((o) => o.id);
+    if (targets.length === 0) return;
+    if (typeof window !== 'undefined' && !window.confirm(`Hapus semua ${targets.length} data ${getTabLabel(cat)}? Tindakan ini tidak dapat dibatalkan.`)) {
+      return;
+    }
+    try {
+      const CHUNK_SIZE = 400;
+      for (let i = 0; i < targets.length; i += CHUNK_SIZE) {
+        const batch = writeBatch(firestore);
+        targets.slice(i, i + CHUNK_SIZE).forEach((item) => {
+          if (item.id) batch.delete(doc(firestore, 'officials', item.id));
+        });
+        await batch.commit();
+      }
+      invalidateCollectionCache('officials');
+      refresh();
+      toast({ title: 'Semua Data Dihapus', description: `${targets.length} data ${getTabLabel(cat)} berhasil dihapus.` });
+    } catch (e: any) {
+      toast({ title: 'Gagal Menghapus Semua', description: e?.message, variant: 'destructive' });
     }
   };
 
@@ -149,7 +179,7 @@ export default function AdminPemerintahanPage() {
         description="Manajemen pengurus Perangkat Desa, BPD, RT/RW, Satuan Linmas, dan Kader Posyandu Desa Cinangsi."
       />
 
-      <Tabs defaultValue="perangkat" className="w-full space-y-4 sm:space-y-6" onValueChange={(v) => setActiveTab(v as OfficialCategory)}>
+      <Tabs value={activeTab} className="w-full space-y-4 sm:space-y-6" onValueChange={(v) => setActiveTab(v as OfficialCategory)}>
         <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 sm:gap-4">
           <TabsList className="bg-[#070b10] border border-white/10 p-1.5 rounded-2xl h-auto flex-wrap justify-start gap-1">
             <TabsTrigger value="perangkat" className="rounded-xl px-3 sm:px-4 py-2 sm:py-2.5 font-extrabold uppercase text-[10px] tracking-wider text-slate-400 hover:text-white data-[state=active]:bg-[#d4e157] data-[state=active]:text-slate-950 transition-all">
@@ -169,7 +199,18 @@ export default function AdminPemerintahanPage() {
             </TabsTrigger>
           </TabsList>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {processedData[activeTab].length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleDeleteAllInTab(activeTab)}
+                className="rounded-xl font-bold h-10 px-3 text-xs border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+              >
+                <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+                Hapus Semua ({processedData[activeTab].length})
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={() => setIsImportOpen(true)} className="rounded-xl font-bold h-10 px-3.5 sm:px-4 text-xs border-stone-200 flex-1 sm:flex-none">
               <FileUp className="mr-1.5 h-3.5 w-3.5" />
               Impor {getTabLabel(activeTab)}
@@ -242,11 +283,19 @@ export default function AdminPemerintahanPage() {
         onOpenChange={setIsFormOpen}
         official={editingOfficial}
         defaultCategory={activeTab}
+        onSuccess={(savedCat) => {
+          if (savedCat) setActiveTab(savedCat);
+          refresh();
+        }}
       />
       <ImportOfficialDialog
         open={isImportOpen}
         onOpenChange={setIsImportOpen}
         defaultCategory={activeTab}
+        onSuccess={(importedCat) => {
+          setActiveTab(importedCat);
+          refresh();
+        }}
       />
     </>
   );

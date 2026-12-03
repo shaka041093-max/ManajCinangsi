@@ -441,10 +441,12 @@ export default function ProfilePage() {
       return;
     }
 
+    const safeSheetSuffix = activeTab.replace(/[:\\/?*\[\]]/g, "-").trim().substring(0, 25);
+    const safeFilePart = activeTab.replace(/[:\\/?*\[\]\s]+/g, "_").replace(/^_+|_+$/g, "");
     const ws = XLSX.utils.json_to_sheet(exportData);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, `Data ${activeTab.substring(0, 25)}`);
-    XLSX.writeFile(wb, `Data_Personel_${activeTab.replace(/\s+/g, '_')}_cinangsi.xlsx`);
+    XLSX.utils.book_append_sheet(wb, ws, `Data ${safeSheetSuffix}`.substring(0, 31));
+    XLSX.writeFile(wb, `Data_Personel_${safeFilePart}_cinangsi.xlsx`);
   };
 
   // Template Excel Fleksibel Sesuai Kolom Aktif Tab
@@ -479,8 +481,9 @@ export default function ProfilePage() {
     const templateData = [rowSample1, rowSample2];
     const ws = XLSX.utils.json_to_sheet(templateData);
     const wb = XLSX.utils.book_new();
+    const safeFilePart = activeTab.replace(/[:\\/?*\[\]\s]+/g, "_").replace(/^_+|_+$/g, "");
     XLSX.utils.book_append_sheet(wb, ws, "Template");
-    XLSX.writeFile(wb, `Template_${activeTab.replace(/\s+/g, '_')}.xlsx`);
+    XLSX.writeFile(wb, `Template_${safeFilePart}.xlsx`);
     toast({
       title: "Template Terunduh",
       description: `Format Excel untuk kategori "${activeTab}" berhasil diunduh. Kolom: ${catCols.join(", ")}.`

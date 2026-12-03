@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useFirestore } from '@/firebase';
+import { useFirestore, invalidateCollectionCache } from '@/firebase';
 import { doc, setDoc, addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Save, Image as ImageIcon } from 'lucide-react';
@@ -34,9 +34,10 @@ interface OfficialFormProps {
   onOpenChange: (open: boolean) => void;
   official?: Official | null;
   defaultCategory?: OfficialCategory;
+  onSuccess?: (savedCategory?: OfficialCategory) => void;
 }
 
-export function OfficialForm({ open, onOpenChange, official, defaultCategory = 'perangkat' }: OfficialFormProps) {
+export function OfficialForm({ open, onOpenChange, official, defaultCategory = 'perangkat', onSuccess }: OfficialFormProps) {
   const [formData, setFormData] = useState({
     name: '',
     position: '',
@@ -112,6 +113,8 @@ export function OfficialForm({ open, onOpenChange, official, defaultCategory = '
         });
         toast({ title: "Data Berhasil Ditambahkan" });
       }
+      invalidateCollectionCache('officials');
+      onSuccess?.(formData.category);
       onOpenChange(false);
     } catch (error: any) {
       toast({ title: "Gagal Menyimpan", description: error.message, variant: "destructive" });

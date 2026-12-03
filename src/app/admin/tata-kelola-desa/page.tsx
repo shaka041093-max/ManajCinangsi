@@ -384,7 +384,7 @@ function AdminTataKelolaDesaContent() {
                           Vol: <strong className="text-slate-700">{item.volume}</strong> • Sumber: <strong className="text-slate-700">{item.sumberAnggaran || '-'}</strong>
                         </span>
                         <span className="font-black text-primary text-xs">
-                          Rp {item.nominal.toLocaleString('id-ID')}
+                          Rp {Number(item.nominal ?? 0).toLocaleString('id-ID')}
                         </span>
                       </div>
                     </div>
@@ -392,7 +392,7 @@ function AdminTataKelolaDesaContent() {
                   {/* Total Box Mobile */}
                   <div className="p-3.5 bg-primary/5 flex items-center justify-between border-t border-primary/10">
                     <span className="text-xs font-bold text-slate-700">Total Anggaran:</span>
-                    <span className="text-sm font-black text-primary">Rp {currentApbdes.totalAnggaran.toLocaleString('id-ID')}</span>
+                    <span className="text-sm font-black text-primary">Rp {Number(currentApbdes?.totalAnggaran ?? 0).toLocaleString('id-ID')}</span>
                   </div>
                 </div>
 
@@ -416,13 +416,13 @@ function AdminTataKelolaDesaContent() {
                           <td className="px-4 py-3 text-slate-600 font-mono text-xs">{item.kodeRekening}</td>
                           <td className="px-4 py-3 text-slate-700">{item.kegiatan}</td>
                           <td className="px-4 py-3 text-right">{item.volume}</td>
-                          <td className="px-4 py-3 text-right text-primary font-bold">Rp {item.nominal.toLocaleString('id-ID')}</td>
+                          <td className="px-4 py-3 text-right text-primary font-bold">Rp {Number(item.nominal ?? 0).toLocaleString('id-ID')}</td>
                           <td className="px-4 py-3 text-slate-600">{item.sumberAnggaran}</td>
                         </tr>
                       ))}
                       <tr className="bg-primary/5 font-bold">
                         <td colSpan={4} className="px-4 py-3 text-right">Total:</td>
-                        <td className="px-4 py-3 text-right text-primary">Rp {currentApbdes.totalAnggaran.toLocaleString('id-ID')}</td>
+                        <td className="px-4 py-3 text-right text-primary">Rp {Number(currentApbdes?.totalAnggaran ?? 0).toLocaleString('id-ID')}</td>
                         <td></td>
                       </tr>
                     </tbody>
@@ -526,7 +526,7 @@ function AdminTataKelolaDesaContent() {
                           Vol: <strong className="text-slate-700">{item.volume}</strong> • Sumber: <strong className="text-slate-700">{item.sumberAnggaran || '-'}</strong>
                         </span>
                         <span className="font-black text-teal-700 text-xs">
-                          Rp {item.nominal.toLocaleString('id-ID')}
+                          Rp {Number(item.nominal ?? 0).toLocaleString('id-ID')}
                         </span>
                       </div>
                     </div>
@@ -534,7 +534,7 @@ function AdminTataKelolaDesaContent() {
                   {/* Total Box Mobile */}
                   <div className="p-3.5 bg-emerald-50 flex items-center justify-between border-t border-emerald-100">
                     <span className="text-xs font-bold text-emerald-950">Total Realisasi:</span>
-                    <span className="text-sm font-black text-emerald-700">Rp {currentRealisasi.totalRealisasi.toLocaleString('id-ID')}</span>
+                    <span className="text-sm font-black text-emerald-700">Rp {Number(currentRealisasi?.totalRealisasi ?? 0).toLocaleString('id-ID')}</span>
                   </div>
                 </div>
 
@@ -558,13 +558,13 @@ function AdminTataKelolaDesaContent() {
                           <td className="px-4 py-3 text-slate-600 font-mono text-xs">{item.kodeRekening}</td>
                           <td className="px-4 py-3 text-slate-700">{item.kegiatan}</td>
                           <td className="px-4 py-3 text-right">{item.volume}</td>
-                          <td className="px-4 py-3 text-right text-teal-700 font-bold">Rp {item.nominal.toLocaleString('id-ID')}</td>
+                          <td className="px-4 py-3 text-right text-teal-700 font-bold">Rp {Number(item.nominal ?? 0).toLocaleString('id-ID')}</td>
                           <td className="px-4 py-3 text-slate-600">{item.sumberAnggaran}</td>
                         </tr>
                       ))}
                       <tr className="bg-emerald-50 font-bold">
                         <td colSpan={4} className="px-4 py-3 text-right text-emerald-950">Total Realisasi:</td>
-                        <td className="px-4 py-3 text-right text-emerald-700">Rp {currentRealisasi.totalRealisasi.toLocaleString('id-ID')}</td>
+                        <td className="px-4 py-3 text-right text-emerald-700">Rp {Number(currentRealisasi?.totalRealisasi ?? 0).toLocaleString('id-ID')}</td>
                         <td></td>
                       </tr>
                     </tbody>
